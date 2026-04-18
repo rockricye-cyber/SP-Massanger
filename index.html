@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SP Massanger</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #128C7E; --secondary: #25D366; --dark: #075E54; --light: #ECE5DD; --white: #ffffff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--light); height: 100vh; overflow: hidden; }
+        
+        /* Login Screen */
+        #loginScreen { display: flex; height: 100vh; justify-content: center; align-items: center; background: linear-gradient(135deg, var(--dark), var(--primary)); color: white; padding: 20px; }
+        .login-box { background: white; padding: 30px; border-radius: 15px; width: 100%; max-width: 350px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        h1 { color: var(--primary); margin-bottom: 15px; font-size: 28px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+        button { width: 100%; padding: 12px; background-color: var(--primary); color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        #recaptcha-container { margin-top: 15px; transform: scale(0.85); transform-origin: center; }
+        .hidden { display: none !important; }
+        #status { margin-top: 10px; font-size: 14px; color: #555; }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen">
+        <div class="login-box">
+            <h1><i class="fab fa-whatsapp"></i> SP Massanger</h1>
+            <p style="margin-bottom:15px; color:#666;">লগইন করতে ফোন নম্বর দিন</p>
+            
+            <input type="tel" id="phone" placeholder="+88017xxxxxxx">
+            <div id="recaptcha-container"></div>
+            <button id="signInBtn" onclick="sendOTP()">ওটিপি পাঠান</button>
+            
+            <div id="otpDiv" class="hidden">
+                <input type="text" id="otp" placeholder="ওটিপি কোড লিখুন">
+                <button onclick="verifyOTP()">ভেরিফাই করুন</button>
+            </div>
+            
+            <div id="status"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDVO1I9xqhAYtlKiTuntpyEkd_BrZFOcbU",
+            authDomain: "sp-massanger.firebaseapp.com",
+            databaseURL: "https://sp-massanger-default-rtdb.firebaseio.com",
+            projectId: "sp-massanger",
+            storageBucket: "sp-massanger.firebasestorage.app",
+            messagingSenderId: "63675289468",
+            appId: "1:63675289468:web:07e3a80455743208d01ef9",
+            measurementId: "G-F6K876YW5L"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const statusDiv = document.getElementById('status');
+        let confirmationResult;
+
+        // Initialize Recaptcha
+        window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+            'size': 'normal',
+            'callback': (response) => {},
+            'expired-callback': () => {}
+        });
+
+        window.sendOTP = function() {
+            const phoneNumber = document.getElementById('phone').value;
+            if(!phoneNumber) { statusDiv.innerText="নম্বর দিন"; return; }
+            
+            statusDiv.innerText = "প্রসেসিং হচ্ছে...";
+            
+            signInWithPhoneNumber(auth, phoneNumber, window.recaptchaVerifier)
+                .then((result) => {
+                    confirmationResult = result;
+                    document.getElementById('otpDiv').classList.remove('hidden');
+                    document.getElementById('signInBtn').classList.add('hidden');
+                    statusDiv.innerText = "OTP পাঠানো হয়েছে (না এলে টেস্ট নম্বর ব্যবহার করুন)";
+                }).catch((error) => {
+                    console.error(error);
+                    statusDiv.innerText = "এরর! রিক্যাপচা বা নম্বর চেক করুন।";
+                    grecaptcha.reset();
+                });
+        };
+
+        window.verifyOTP = function() {
+            const code = document.getElementById('otp').value;
+            if(confirmationResult) {
+                confirmationResult.confirm(code).then((result) => {
+                    statusDiv.innerText = "সফলভাবে লগইন হয়েছে!";
+                    // এখানে আপনি পরবর্তী পেজে নিয়ে যেতে পারেন
+                    window.location.href = "home.html"; // এই ফাইলটি তৈরি করতে হবে
+                }).catch((error) => {
+                    statusDiv.innerText = "ভুল কোড!";
+                });
+            }
+        };
+    </script>
+</body>
+</html>
